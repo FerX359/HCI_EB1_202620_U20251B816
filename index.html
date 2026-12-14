@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marketplace Conecta — Tienda, Compra Guiada y Panel Vendedor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- BARRA SUPERIOR DE NAVEGACIÓN ENTRE LAS 3 PANTALLAS (DEMO / ACCESO RÁPIDO) -->
+  <div class="mode-switcher" role="navigation" aria-label="Selector de pantallas">
+    <div class="mode-switcher-inner">
+      <span class="mode-label"><i class="fa-solid fa-layer-group"></i> Vistas:</span>
+      <div class="mode-tabs">
+        <button class="mode-btn active" data-screen="store" onclick="switchScreen('store')">
+          <i class="fa-solid fa-store"></i> 1. Tienda
+        </button>
+        <button class="mode-btn" data-screen="checkout" onclick="switchScreen('checkout')">
+          <i class="fa-solid fa-route"></i> 2. Compra Guiada
+        </button>
+        <button class="mode-btn" data-screen="seller" onclick="switchScreen('seller')">
+          <i class="fa-solid fa-chart-line"></i> 3. Panel Vendedor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 1: TIENDA (Búsqueda rápida, filtros, carrito, pedidos e IA)  -->
+  <!-- ===================================================================== -->
+  <section id="screen-store" class="screen active">
+    <header class="app-header header-blue">
+      <div class="header-container">
+        <div class="brand" onclick="switchScreen('store')">
+          <span class="brand-icon"><i class="fa-solid fa-bag-shopping"></i></span>
+          <h1>Marketplace Conecta</h1>
+        </div>
+        <nav class="header-nav">
+          <button class="nav-link active" onclick="showStoreHome()">
+            <i class="fa-solid fa-house"></i> <span>Inicio</span>
+          </button>
+          <button class="nav-link" onclick="openOrdersModal()">
+            <i class="fa-solid fa-box"></i> <span>Pedidos</span>
+            <span id="nav-orders-badge" class="badge">2</span>
+          </button>
+          <button class="nav-link" onclick="openCartDrawer()">
+            <i class="fa-solid fa-cart-shopping"></i> <span>Carrito</span>
+            <span id="nav-cart-badge" class="badge badge-green">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Búsqueda rápida -->
+      <div class="search-section">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Buscar productos por nombre, categoría o etiqueta..."
+            oninput="renderStoreProducts()"
+          />
+          <button id="clear-search-btn" class="clear-search hidden" onclick="clearSearch()" title="Limpiar búsqueda">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Filtros mejorados -->
+        <div class="filters-bar">
+          <div class="category-pills" id="category-pills">
+            <button class="pill active" data-category="Todos" onclick="setCategory('Todos')">
+              <i class="fa-solid fa-border-all"></i> Todos
+            </button>
+            <button class="pill" data-category="Tecnología" onclick="setCategory('Tecnología')">
+              <i class="fa-solid fa-microchip"></i> Tecnología
+            </button>
+            <button class="pill" data-category="Hogar" onclick="setCategory('Hogar')">
+              <i class="fa-solid fa-couch"></i> Hogar
+            </button>
+            <button class="pill" data-category="Accesorios" onclick="setCategory('Accesorios')">
+              <i class="fa-solid fa-headphones"></i> Accesorios
+            </button>
+            <button class="pill" data-category="Oficina" onclick="setCategory('Oficina')">
+              <i class="fa-solid fa-briefcase"></i> Oficina
+            </button>
+          </div>
+
+          <div class="filter-controls">
+            <div class="select-wrapper">
+              <i class="fa-solid fa-tag"></i>
+              <select id="price-filter" onchange="renderStoreProducts()">
+                <option value="all">Cualquier precio</option>
+                <option value="0-15">Hasta $15</option>
+                <option value="15-30">$15 a $30</option>
+                <option value="30+">Más de $30</option>
+              </select>
+            </div>
+
+            <div class="select-wrapper">
+              <i class="fa-solid fa-arrow-down-wide-short"></i>
+              <select id="sort-filter" onchange="renderStoreProducts()">
+                <option value="ai">Recomendados IA</option>
+                <option value="price-asc">Menor precio</option>
+                <option value="price-desc">Mayor precio</option>
+                <option value="rating">Mejor valorados</option>
+              </select>
+            </div>
+
+            <label class="toggle-stock">
+              <input type="checkbox" id="only-stock-filter" onchange="renderStoreProducts()" />
+              <span>Solo con stock</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encabezado de sección -->
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">
+            <i class="fa-solid fa-sparkles text-blue"></i> Recomendado para ti
+          </h2>
+          <p class="section-subtitle" id="results-count">Mostrando 6 productos</p>
+        </div>
+        <button class="btn-outline-sm" onclick="toggleAiOnly()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span id="ai-filter-label">Destacar sugerencias IA</span>
+        </button>
+      </div>
+
+      <!-- Grilla de productos -->
+      <div id="products-grid" class="products-grid"></div>
+
+      <!-- Banner inferior de Recomendaciones IA (Respeta diseño Figma 1) -->
+      <div class="ai-banner ai-banner-blue">
+        <div class="ai-banner-content">
+          <span class="ai-banner-icon"><i class="fa-solid fa-lightbulb"></i></span>
+          <div>
+            <strong>Recomendaciones basadas en tus compras recientes</strong>
+            <p id="ai-recommendation-text">
+              Nuestra IA detectó interés en tecnología y accesorios con envío rápido.
+            </p>
+          </div>
+        </div>
+        <button class="btn-banner" onclick="applySmartRecommendation()">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Ver selección IA
+        </button>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 2: COMPRA GUIADA EN 4 PASOS CON FLECHITAS Y ASISTENTE IA     -->
+  <!-- ===================================================================== -->
+  <section id="screen-checkout" class="screen">
+    <header class="app-header header-blue">
+      <div class="header-container">
+        <div class="brand">
+          <button class="btn-back-header" onclick="switchScreen('store')" title="Volver a la tienda">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <span class="brand-icon"><i class="fa-solid fa-shield-check"></i></span>
+          <h1>Compra Guiada</h1>
+        </div>
+        <div class="step-counter-pill" id="header-step-indicator">
+          <i class="fa-solid fa-shoe-prints"></i> Paso 1 de 4
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container checkout-container">
+      <!-- Barra de progreso lineal -->
+      <div class="progress-track-wrapper">
+        <div class="progress-track">
+          <div id="checkout-progress-fill" class="progress-fill" style="width: 25%;"></div>
+        </div>
+        <span id="checkout-progress-percent" class="progress-percent">25% completado</span>
+      </div>
+
+      <!-- Stepper de 4 pasos CON FLECHITAS -->
+      <div class="stepper" role="tablist" aria-label="Pasos de compra guiada">
+        <button class="step-item active" data-step="1" onclick="goToStep(1)">
+          <span class="step-circle"><i class="fa-solid fa-box-open"></i></span>
+          <span class="step-text">1. Producto</span>
+        </button>
+
+        <div class="step-arrow" data-arrow="1">
+          <i class="fa-solid fa-chevron-right"></i>
+        </div>
+
+        <button class="step-item" data-step="2" onclick="goToStep(2)">
+          <span class="step-circle"><i class="fa-solid fa-location-dot"></i></span>
+          <span class="step-text">2. Dirección</span>
+        </button>
+
+        <div class="step-arrow" data-arrow="2">
+          <i class="fa-solid fa-chevron-right"></i>
+        </div>
+
+        <button class="step-item" data-step="3" onclick="goToStep(3)">
+          <span class="step-circle"><i class="fa-solid fa-credit-card"></i></span>
+          <span class="step-text">3. Pago</span>
+        </button>
+
+        <div class="step-arrow" data-arrow="3">
+          <i class="fa-solid fa-chevron-right"></i>
+        </div>
+
+        <button class="step-item" data-step="4" onclick="goToStep(4)">
+          <span class="step-circle"><i class="fa-solid fa-circle-check"></i></span>
+          <span class="step-text">4. Confirmar</span>
+        </button>
+      </div>
+
+      <!-- Tarjeta principal de contenido del paso actual -->
+      <div id="checkout-step-card" class="checkout-card">
+        <!-- Renderizado dinámicamente por app.js -->
+      </div>
+
+      <!-- Botones grandes de navegación -->
+      <div id="checkout-actions" class="checkout-actions">
+        <button id="btn-prev-step" class="btn-lg btn-secondary hidden" onclick="prevStep()">
+          <i class="fa-solid fa-arrow-left"></i> Volver al paso anterior
+        </button>
+        <button id="btn-next-step" class="btn-lg btn-green" onclick="nextStep()">
+          Continuar al siguiente paso <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- Banner inferior Asistente IA (Respeta diseño Figma 2) -->
+      <div class="ai-banner ai-banner-blue ai-assistant-bar" onclick="toggleAiAssistant()">
+        <div class="ai-banner-content">
+          <span class="ai-banner-icon"><i class="fa-solid fa-robot"></i></span>
+          <div>
+            <strong>Asistente IA: ¿Necesitas ayuda para completar tu compra?</strong>
+            <p id="ai-step-hint">Haz clic aquí para recibir guía paso a paso en tiempo real.</p>
+          </div>
+        </div>
+        <button class="btn-banner" type="button">
+          <i class="fa-solid fa-comments"></i> Abrir asistente
+        </button>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA 3: PANEL VENDEDOR (Productos, Pedidos, Stock y Alertas IA)   -->
+  <!-- ===================================================================== -->
+  <section id="screen-seller" class="screen">
+    <header class="app-header header-dark">
+      <div class="header-container">
+        <div class="brand">
+          <span class="brand-icon brand-icon-dark"><i class="fa-solid fa-store"></i></span>
+          <h1>Panel Vendedor</h1>
+        </div>
+        <nav class="header-nav">
+          <button class="nav-link active" data-seller-tab="products" onclick="switchSellerTab('products')">
+            <i class="fa-solid fa-boxes-stacked"></i> <span>Productos</span>
+          </button>
+          <button class="nav-link" data-seller-tab="orders" onclick="switchSellerTab('orders')">
+            <i class="fa-solid fa-receipt"></i> <span>Pedidos</span>
+          </button>
+          <button class="nav-link" data-seller-tab="stock" onclick="switchSellerTab('stock')">
+            <i class="fa-solid fa-warehouse"></i> <span>Stock</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- KPIs (Respeta diseño Figma 3: Productos, Pedidos, Stock bajo en rojo) -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Productos</span>
+            <span class="kpi-icon kpi-icon-blue"><i class="fa-solid fa-cube"></i></span>
+          </div>
+          <div id="kpi-products-count" class="kpi-value">0</div>
+          <span class="kpi-meta">Activos en catálogo</span>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Pedidos</span>
+            <span class="kpi-icon kpi-icon-green"><i class="fa-solid fa-bag-shopping"></i></span>
+          </div>
+          <div id="kpi-orders-count" class="kpi-value">0</div>
+          <span class="kpi-meta">Órdenes registradas</span>
+        </div>
+
+        <div class="kpi-card kpi-card-alert">
+          <div class="kpi-top">
+            <span class="kpi-label">Stock bajo</span>
+            <span class="kpi-icon kpi-icon-red"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          </div>
+          <div id="kpi-low-stock-count" class="kpi-value text-danger">0</div>
+          <span class="kpi-meta">Requieren reposición (&le; 3 u.)</span>
+        </div>
+      </div>
+
+      <!-- Panel de contenido según pestaña -->
+      <div class="seller-card">
+        <div class="seller-card-header">
+          <h2 id="seller-section-title">
+            <i class="fa-solid fa-list-ul"></i> Lista de productos
+          </h2>
+          <div class="seller-header-actions">
+            <button class="btn-primary-sm" onclick="openProductModal()">
+              <i class="fa-solid fa-plus"></i> Nuevo producto
+            </button>
+          </div>
+        </div>
+
+        <div id="seller-content-area">
+          <!-- Renderizado dinámicamente por app.js -->
+        </div>
+      </div>
+
+      <!-- Banner inferior de Alerta IA (Respeta diseño Figma 3) -->
+      <div id="seller-ai-alert" class="ai-banner ai-banner-danger">
+        <div class="ai-banner-content">
+          <span class="ai-banner-icon danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
+          <div>
+            <strong id="seller-ai-alert-title">Alerta IA: Stock bajo detectado</strong>
+            <p id="seller-ai-alert-desc">Revisa los productos críticos para evitar quiebres de inventario.</p>
+          </div>
+        </div>
+        <button id="btn-ai-restock" class="btn-banner-danger" onclick="aiAutoRestock()">
+          <i class="fa-solid fa-bolt"></i> Reponer +10 con IA
+        </button>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- DRAWER DEL CARRITO                                                    -->
+  <!-- ===================================================================== -->
+  <div id="cart-overlay" class="overlay hidden" onclick="closeCartDrawer()"></div>
+  <aside id="cart-drawer" class="drawer hidden" aria-label="Carrito de compras">
+    <div class="drawer-header">
+      <h3><i class="fa-solid fa-cart-shopping"></i> Tu Carrito</h3>
+      <button class="btn-icon-close" onclick="closeCartDrawer()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="cart-items-list" class="drawer-body"></div>
+    <div class="drawer-footer">
+      <div class="cart-total-row">
+        <span>Total estimado</span>
+        <strong id="cart-total-price">$0.00</strong>
+      </div>
+      <button class="btn-lg btn-green btn-full" onclick="proceedToGuidedCheckout()">
+        <i class="fa-solid fa-route"></i> Ir a Compra Guiada (4 pasos)
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE PEDIDOS (CLIENTE)                                            -->
+  <!-- ===================================================================== -->
+  <div id="orders-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeOrdersModal()"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-box-open"></i> Mis Pedidos</h3>
+        <button class="btn-icon-close" onclick="closeOrdersModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="customer-orders-list" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CREAR / EDITAR PRODUCTO (PANEL VENDEDOR)                        -->
+  <!-- ===================================================================== -->
+  <div id="product-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeProductModal()"></div>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="product-modal-title"><i class="fa-solid fa-pen-to-square"></i> Editar Producto</h3>
+        <button class="btn-icon-close" onclick="closeProductModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="product-form" class="modal-body" onsubmit="saveProduct(event)">
+        <input type="hidden" id="edit-product-id" />
+        <div class="form-group">
+          <label for="edit-product-name">Nombre del producto</label>
+          <input type="text" id="edit-product-name" required placeholder="Ej. Auriculares Inalámbricos" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-product-price">Precio ($)</label>
+            <input type="number" id="edit-product-price" min="1" step="0.5" required placeholder="20" />
+          </div>
+          <div class="form-group">
+            <label for="edit-product-stock">Stock disponible</label>
+            <input type="number" id="edit-product-stock" min="0" required placeholder="10" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-product-category">Categoría</label>
+          <select id="edit-product-category">
+            <option value="Tecnología">Tecnología</option>
+            <option value="Hogar">Hogar</option>
+            <option value="Accesorios">Accesorios</option>
+            <option value="Oficina">Oficina</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-product-desc">Descripción breve</label>
+          <input type="text" id="edit-product-desc" placeholder="Detalles principales del producto" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary-sm" onclick="closeProductModal()">Cancelar</button>
+          <button type="submit" class="btn-primary-sm">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PANEL FLOTANTE ASISTENTE IA (COMPRA GUIADA)                           -->
+  <!-- ===================================================================== -->
+  <div id="ai-assistant-panel" class="ai-chat-panel hidden">
+    <div class="ai-chat-header">
+      <div>
+        <i class="fa-solid fa-robot"></i> <strong>Asistente IA Conecta</strong>
+      </div>
+      <button class="btn-icon-close light" onclick="toggleAiAssistant()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="ai-chat-messages" class="ai-chat-messages"></div>
+    <div class="ai-quick-questions">
+      <button onclick="askAiQuick('¿Cuánto tarda el envío?')">¿Envío?</button>
+      <button onclick="askAiQuick('¿Es seguro pagar aquí?')">¿Pago seguro?</button>
+      <button onclick="askAiQuick('¿Cómo aplico un cambio?')">¿Devoluciones?</button>
+    </div>
+    <form class="ai-chat-input" onsubmit="sendAiMessage(event)">
+      <input type="text" id="ai-input-field" placeholder="Escribe tu duda aquí..." />
+      <button type="submit" aria-label="Enviar"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
